@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>轻记 · QingJi — 大学生智能记账 &amp; 消费体检站</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="nlp.js"></script>
+  <script defer src="charts.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <!-- 环境柔光与细腻宣纸纹理层 -->
+  <div class="ambient-backdrop" aria-hidden="true"></div>
+
+  <!-- 顶部常驻极简导航栏 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <!-- 品牌区 -->
+      <div class="brand" id="brand-home" role="button" tabindex="0" title="返回消费总览">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+            <defs>
+              <linearGradient id="logoGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0D9488"/>
+                <stop offset="100%" stop-color="#059669"/>
+              </linearGradient>
+            </defs>
+            <rect width="32" height="32" rx="9" fill="url(#logoGrad)"/>
+            <path d="M7.8 23.6C7.6 15.4 13.2 8.4 24.4 7.8C23.8 19.0 16.8 24.6 8.6 24.2C8.1 24.2 7.8 23.9 7.8 23.6Z" fill="white" fill-opacity="0.96"/>
+            <path d="M9.2 23.0C13.1 18.9 16.8 15.3 21.1 11.3" stroke="#0A9380" stroke-width="2.1" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <span class="brand-name">轻记</span>
+            <span class="brand-en">QingJi</span>
+          </div>
+          <span class="brand-sub">大学生智能记账 &amp; 消费体检站</span>
+        </div>
+      </div>
+
+      <!-- 中间 4 大工作台胶囊分段导航 -->
+      <nav class="nav-segment" id="main-nav" aria-label="主工作台切换">
+        <div class="nav-slider" id="nav-slider" aria-hidden="true"></div>
+        <button class="nav-pill active" data-tab="overview" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+          <span>消费总览</span>
+        </button>
+        <button class="nav-pill" data-tab="health" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <span>消费体检</span>
+        </button>
+        <button class="nav-pill" data-tab="aa" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>AA 速算</span>
+        </button>
+        <button class="nav-pill" data-tab="goals" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+          <span>心愿罐</span>
+        </button>
+      </nav>
+
+      <!-- 右侧功能按钮组 -->
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm" id="btn-open-add" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>记一笔</span>
+        </button>
+        <button class="btn btn-ghost-danger btn-sm" id="btn-clear-all" type="button" title="一键清空全部账单与心愿（支持即时撤销）">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          <span class="hide-sm">一键清空</span>
+        </button>
+
+        <!-- 导出/备份下拉 -->
+        <div class="dropdown" id="export-dropdown">
+          <button class="btn btn-ghost btn-sm" id="btn-export-menu" type="button" aria-haspopup="true" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="hide-sm">导出/备份</span>
+          </button>
+          <div class="dropdown-menu" id="export-menu" role="menu">
+            <button class="dropdown-item" id="act-export-csv" type="button" role="menuitem">
+              <span class="dd-icon">📊</span>
+              <span>导出 Excel 账单 (CSV)</span>
+            </button>
+            <button class="dropdown-item" id="act-export-json" type="button" role="menuitem">
+              <span class="dd-icon">💾</span>
+              <span>导出完整备份 (JSON)</span>
+            </button>
+            <button class="dropdown-item" id="act-import-json" type="button" role="menuitem">
+              <span class="dd-icon">📂</span>
+              <span>导入 JSON 恢复</span>
+            </button>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item" id="act-demo-menu" type="button" role="menuitem">
+              <span class="dd-icon">✨</span>
+              <span>载入校园演示数据</span>
+            </button>
+            <button class="dropdown-item danger" id="act-clear-all" type="button" role="menuitem">
+              <span class="dd-icon">🗑️</span>
+              <span>一键清空全部数据</span>
+            </button>
+          </div>
+        </div>
+
+        <button class="icon-btn" id="btn-sound-toggle" type="button" title="微音效开关" aria-label="切换微音效">
+          <svg id="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="icon-sound-off" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+
+        <button class="icon-btn" id="btn-theme-toggle" type="button" title="切换明暗主题 (快捷键 D)" aria-label="切换明暗主题">
+          <svg id="icon-theme-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="icon-theme-sun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ================================================================== -->
+    <!-- 视图 1：消费总览 (Overview)                                          -->
+    <!-- ================================================================== -->
+    <section class="view active" id="view-overview" aria-label="消费总览">
+      <!-- Spotlight 一句话闪电记账命令栏 -->
+      <div class="card spotlight-card" id="spotlight-card">
+        <div class="spotlight-input-wrap">
+          <div class="spotlight-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <input
+            type="text"
+            id="quick-input"
+            class="spotlight-input"
+            autocomplete="off"
+            placeholder="试试直接输入：二食堂黄焖鸡 16.5  或  兼职家教收入 200  或  昨天买考研资料 48.8"
+            aria-label="一句话闪电记账输入框"
+          />
+          <kbd class="kbd-hint hide-sm" title="按 / 键快速聚焦">/</kbd>
+          <button class="btn btn-primary spotlight-submit" id="btn-quick-submit" type="button">
+            <span>闪电入账</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>
+          </button>
+        </div>
+
+        <!-- 实时自然语言解析预览条 -->
+        <div class="spotlight-preview" id="quick-preview" aria-live="polite">
+          <div class="preview-inner">
+            <span class="preview-label">智能解析</span>
+            <button class="preview-chip type-chip" id="preview-type" type="button" title="点击切换支出/收入">支出</button>
+            <button class="preview-chip cat-chip" id="preview-category" type="button" title="点击切换分类">🍜 餐饮美食</button>
+            <span class="preview-chip date-chip" id="preview-date">📅 今天</span>
+            <span class="preview-chip amount-chip num" id="preview-amount">¥0.00</span>
+            <span class="preview-note" id="preview-note"></span>
+            <span class="preview-tip hide-sm">点击方向/分类可微调 · 按 Enter 确认</span>
+          </div>
+        </div>
+
+        <!-- 极速体验芯片 -->
+        <div class="quick-chips-row">
+          <span class="quick-chips-label">极速体验：</span>
+          <div class="quick-chips-list" id="quick-demo-chips">
+            <button class="demo-chip" type="button" data-sample="二食堂黄焖鸡 16.5">🍜 二食堂黄焖鸡 16.5</button>
+            <button class="demo-chip" type="button" data-sample="瑞幸生椰拿铁 9.9">☕ 瑞幸生椰拿铁 9.9</button>
+            <button class="demo-chip" type="button" data-sample="兼职家教收入 240">💰 兼职家教收入 240</button>
+            <button class="demo-chip" type="button" data-sample="昨日买英语真题 38.5">📚 昨日买英语真题 38.5</button>
+            <button class="demo-chip" type="button" data-sample="地铁回学校 4">🚇 地铁回学校 4</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 格 Bento 核心指标卡 -->
+      <div class="kpi-grid">
+        <!-- KPI 1: 消费健康分 -->
+        <article class="card kpi-card kpi-health" id="kpi-health-card" role="button" tabindex="0" title="点击进入消费体检站">
+          <div class="kpi-top">
+            <span class="kpi-label">消费健康体检</span>
+            <span class="kpi-link">查看体检 →</span>
+          </div>
+          <div class="kpi-health-body">
+            <div class="gauge-wrap" id="kpi-gauge-wrap" data-size="88"></div>
+            <div class="kpi-health-meta">
+              <div class="kpi-score-line">
+                <span class="kpi-value num" id="kpi-health-score">0</span>
+                <span class="kpi-score-unit">/ 100</span>
+              </div>
+              <span class="grade-badge" id="kpi-health-grade">计算中</span>
+              <p class="kpi-sub-text" id="kpi-health-hint">实时基于本月账单评估</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- KPI 2: 本月支出 & 预算水位 -->
+        <article class="card kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">本月支出</span>
+            <button class="budget-edit-pill num" id="btn-edit-budget" type="button" title="点击修改月度预算">
+              预算 <span id="kpi-budget-val">¥1,500</span> ✎
+            </button>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value num" id="kpi-month-expense">¥0.00</span>
+            <span class="kpi-pct-pill num" id="kpi-budget-pct">0%</span>
+          </div>
+          <div class="waterline-track" aria-label="月度预算水位">
+            <div class="waterline-fill" id="kpi-budget-bar"></div>
+          </div>
+          <div class="kpi-footer-meta">
+            <span class="num" id="kpi-daily-allow">日均可花 ¥0</span>
+            <span class="equiv-pill" id="kpi-equiv">≈ 0 顿食堂</span>
+          </div>
+        </article>
+
+        <!-- KPI 3: 本月收入 & 结余 -->
+        <article class="card kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">本月收入</span>
+            <span class="saving-pill num" id="kpi-savings-rate">储蓄率 0%</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="kpi-value income-color num" id="kpi-month-income">¥0.00</span>
+          </div>
+          <div class="kpi-balance-box">
+            <div class="balance-item">
+              <span class="balance-k">本月净结余</span>
+              <span class="balance-v num" id="kpi-net-balance">¥0.00</span>
+            </div>
+            <div class="balance-item">
+              <span class="balance-k">本月笔数</span>
+              <span class="balance-v num" id="kpi-tx-count">0 笔</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- KPI 4: 本月智能洞察 -->
+        <article class="card kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">本月智能洞察</span>
+            <span class="live-dot-badge"><i class="live-dot"></i>实时分析</span>
+          </div>
+          <div class="insights-list" id="kpi-insights-list">
+            <!-- 动态注入 2 条精炼洞察 -->
+          </div>
+        </article>
+      </div>
+
+      <!-- 双栏交互式 HiDPI Canvas 可视化区 -->
+      <div class="charts-grid">
+        <!-- 左：支出分类环形图 -->
+        <article class="card chart-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">支出分类占比</h2>
+              <p class="card-desc">悬停查看明细 · 点击扇区联动筛选下方账单</p>
+            </div>
+            <button class="btn-link hidden" id="btn-clear-chart-filter" type="button">清除联动筛选</button>
+          </div>
+          <div class="donut-layout">
+            <div class="donut-canvas-wrap">
+              <canvas id="donut-canvas"></canvas>
+            </div>
+            <div class="donut-legend" id="donut-legend"></div>
+          </div>
+        </article>
+
+        <!-- 右：收支趋势平滑样条面积图 -->
+        <article class="card chart-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">每日收支趋势</h2>
+              <div class="trend-legend-inline">
+                <span class="tl-item"><i class="dot-rose"></i>支出</span>
+                <span class="tl-item"><i class="dot-emerald"></i>收入</span>
+                <span class="tl-item"><i class="dot-amber-dash"></i>日均预算</span>
+              </div>
+            </div>
+            <div class="mini-segment" id="trend-range-toggle">
+              <button class="mini-seg-btn active" data-range="14d" type="button">近14天</button>
+              <button class="mini-seg-btn" data-range="month" type="button">本月每日</button>
+            </div>
+          </div>
+          <div class="trend-canvas-wrap">
+            <canvas id="trend-canvas"></canvas>
+          </div>
+        </article>
+      </div>
+
+      <!-- 账单流水管理中心 -->
+      <article class="card ledger-card">
+        <div class="ledger-header">
+          <div class="ledger-title-group">
+            <h2 class="card-title">账单流水明细</h2>
+            <span class="count-badge num" id="ledger-count-badge">0 笔</span>
+            <span class="filter-chip hidden" id="active-chart-chip">
+              <span id="active-chart-chip-text"></span>
+              <button id="btn-remove-chip" type="button" aria-label="取消分类筛选">×</button>
+            </span>
+          </div>
+          <div class="ledger-head-right">
+            <div class="ledger-totals num" id="ledger-filtered-summary"></div>
+            <button class="btn-clear-inline" id="btn-clear-ledger" type="button" title="仅清空账单流水（保留心愿罐，支持撤销）">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+              <span>清空账单</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="ledger-toolbar">
+          <div class="search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="filter-search" placeholder="搜索备注、食堂、店铺或分类..." autocomplete="off">
+          </div>
+
+          <div class="mini-segment" id="filter-type-segment">
+            <button class="mini-seg-btn active" data-type="all" type="button">全部</button>
+            <button class="mini-seg-btn" data-type="expense" type="button">支出</button>
+            <button class="mini-seg-btn" data-type="income" type="button">收入</button>
+          </div>
+
+          <select class="select-control" id="filter-category" aria-label="按分类筛选">
+            <option value="all">全部分类</option>
+          </select>
+
+          <select class="select-control" id="filter-sort" aria-label="排序方式">
+            <option value="date_desc">按日期最新</option>
+            <option value="amount_desc">按金额从高到低</option>
+            <option value="amount_asc">按金额从低到高</option>
+          </select>
+        </div>
+
+        <div class="ledger-list" id="ledger-list"></div>
+      </article>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- 视图 2：消费体检站 (Health Check)                                    -->
+    <!-- ================================================================== -->
+    <section class="view" id="view-health" aria-label="消费体检站">
+      <div class="health-grid">
+        <!-- 左栏：五维消费健康雷达 -->
+        <article class="card health-radar-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">消费健康五维雷达</h2>
+              <p class="card-desc">悬停雷达顶点查看各维度实时计算依据</p>
+            </div>
+            <div class="health-hero-badge">
+              <span class="hero-score num" id="health-page-score">0</span>
+              <span class="grade-badge" id="health-page-grade">A 精打细算</span>
+            </div>
+          </div>
+
+          <div class="radar-canvas-wrap">
+            <canvas id="radar-canvas"></canvas>
+          </div>
+
+          <div class="radar-hover-banner" id="radar-hover-banner">
+            <span class="rh-dot"></span>
+            <span id="radar-hover-text">移动鼠标至雷达图任意维度顶点，查看精准数据解读</span>
+          </div>
+
+          <div class="dimension-bars" id="dimension-bars"></div>
+        </article>
+
+        <!-- 右栏：AI 校园消费诊断处方 -->
+        <article class="card health-rx-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">校园消费诊断处方</h2>
+              <p class="card-desc" id="health-grade-desc">基于本月真实账单动态生成的可执行建议</p>
+            </div>
+            <span class="ai-pill">智能体检报告</span>
+          </div>
+          <div class="rx-list" id="rx-list"></div>
+        </article>
+      </div>
+
+      <!-- 底部趣味交互：「少喝一杯奶茶」复利省钱模拟器 -->
+      <article class="card simulator-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">☕「少喝一杯奶茶」复利省钱模拟器</h2>
+            <p class="card-desc">把零碎的冲动消费汇聚成看得见的大学梦想基金</p>
+          </div>
+          <div class="mini-segment" id="sim-horizon-seg">
+            <button class="mini-seg-btn" data-weeks="18" type="button">1 学期 (18周)</button>
+            <button class="mini-seg-btn active" data-weeks="52" type="button">1 学年 (52周)</button>
+            <button class="mini-seg-btn" data-weeks="208" type="button">大学 4 年</button>
+          </div>
+        </div>
+
+        <div class="simulator-body">
+          <div class="sim-controls">
+            <div class="slider-group">
+              <div class="slider-label-row">
+                <label for="sim-freq">每周少喝奶茶 / 少点外卖次数</label>
+                <strong class="slider-val num" id="sim-freq-val">3 次 / 周</strong>
+              </div>
+              <input type="range" id="sim-freq" class="custom-range" min="1" max="7" step="1" value="3">
+              <div class="slider-ticks num"><span>1次</span><span>3次</span><span>5次</span><span>7次</span></div>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label-row">
+                <label for="sim-price">单杯奶茶 / 单次外卖均价</label>
+                <strong class="slider-val num" id="sim-price-val">¥18</strong>
+              </div>
+              <input type="range" id="sim-price" class="custom-range" min="10" max="45" step="1" value="18">
+              <div class="slider-ticks num"><span>¥10</span><span>¥20</span><span>¥32</span><span>¥45</span></div>
+            </div>
+
+            <div class="sim-footnote" id="sim-footnote">
+              累计少买 <strong class="num">156</strong> 次 · 日均仅需克制 <strong class="num">¥7.7</strong>
+            </div>
+          </div>
+
+          <div class="sim-result-panel">
+            <div class="sim-saving-head">
+              <span class="sim-saving-label" id="sim-period-label">1 学年累计可无痛省下</span>
+              <div class="sim-saving-amount num" id="sim-total-saved">¥2,808</div>
+            </div>
+            <div class="sim-dreams-label">相当于轻松拿下：</div>
+            <div class="sim-dreams-grid" id="sim-dreams-grid"></div>
+            <div class="sim-actions">
+              <button class="btn btn-primary" id="btn-sim-to-goal" type="button">
+                🎯 一键将梦想设为心愿罐
+              </button>
+              <span class="sim-leftover num" id="sim-leftover"></span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- 视图 3：宿舍 / 聚餐 AA 速算 (Campus Split)                           -->
+    <!-- ================================================================== -->
+    <section class="view" id="view-aa" aria-label="宿舍与聚餐AA速算">
+      <div class="subtab-bar">
+        <div class="mini-segment large" id="aa-mode-seg">
+          <button class="mini-seg-btn active" data-mode="quick" type="button">🍽️ 聚餐一键 AA</button>
+          <button class="mini-seg-btn" data-mode="dorm" type="button">🏠 宿舍公费最少转账清算</button>
+        </div>
+        <span class="subtab-tip">支持优惠券抵扣、额外加点与多人多笔最少转账图算法</span>
+      </div>
+
+      <!-- 模式一：聚餐一键 AA -->
+      <div class="aa-panel active" id="aa-panel-quick">
+        <div class="aa-grid">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">聚餐账单参数</h2>
+                <p class="card-desc">实时计算基础人均与个人额外加点应付</p>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field full">
+                <label for="aa-title">聚餐主题</label>
+                <input type="text" id="aa-title" class="input-control" value="室友周五烤肉局" placeholder="如：社团火锅聚餐">
+              </div>
+
+              <div class="field">
+                <label for="aa-total">账单原价总额 (¥)</label>
+                <input type="number" id="aa-total" class="input-control num" min="0" step="0.01" value="328">
+              </div>
+
+              <div class="field">
+                <label for="aa-discount">优惠券 / 满减立减 (¥)</label>
+                <input type="number" id="aa-discount" class="input-control num" min="0" step="0.01" value="40">
+              </div>
+
+              <div class="field full">
+                <label>参与 AA 总人数</label>
+                <div class="stepper-row">
+                  <button class="stepper-btn" id="aa-people-minus" type="button" aria-label="减少人数">−</button>
+                  <input type="number" id="aa-people" class="input-control stepper-input num" min="1" max="50" value="4">
+                  <button class="stepper-btn" id="aa-people-plus" type="button" aria-label="增加人数">+</button>
+                  <span class="stepper-unit">人</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="extras-section">
+              <div class="extras-head">
+                <span class="extras-title">某人额外加点（可选，不参与全员均摊）</span>
+                <button class="btn btn-ghost btn-xs" id="btn-add-extra" type="button">+ 添加额外加点</button>
+              </div>
+              <div class="extras-list" id="aa-extras-list"></div>
+            </div>
+          </article>
+
+          <article class="card aa-result-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">实时结算清单</h2>
+                <p class="card-desc">可直接一键复制发到宿舍/聚餐微信群</p>
+              </div>
+            </div>
+
+            <div class="aa-hero-stats">
+              <div class="aa-stat">
+                <span class="aa-stat-k">折后实付</span>
+                <strong class="aa-stat-v num" id="aa-res-net">¥288.00</strong>
+              </div>
+              <div class="aa-stat highlight">
+                <span class="aa-stat-k">基础人均应付</span>
+                <strong class="aa-stat-v num" id="aa-res-per">¥72.00</strong>
+              </div>
+              <div class="aa-stat">
+                <span class="aa-stat-k">额外加点合计</span>
+                <strong class="aa-stat-v num" id="aa-res-extra">¥0.00</strong>
+              </div>
+            </div>
+
+            <div class="aa-extra-breakdown" id="aa-extra-breakdown"></div>
+
+            <div class="copy-preview-box">
+              <div class="copy-preview-label">微信群收款文案预览</div>
+              <pre class="copy-preview-text" id="aa-quick-copy-text"></pre>
+            </div>
+
+            <div class="aa-action-row">
+              <button class="btn btn-primary" id="btn-copy-quick-aa" type="button">📋 一键复制微信群收款文案</button>
+              <button class="btn btn-secondary" id="btn-record-quick-aa" type="button">⚡ 将我的份额记入账本</button>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- 模式二：宿舍公费最少转账清算 -->
+      <div class="aa-panel" id="aa-panel-dorm">
+        <div class="aa-grid dorm-grid">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">宿舍成员与垫付登记</h2>
+                <p class="card-desc">输入每位室友的公费垫付总额，自动计算最少转账路径</p>
+              </div>
+              <div class="header-mini-actions">
+                <button class="btn btn-ghost btn-xs" id="btn-reset-dorm" type="button">恢复示例</button>
+                <button class="btn btn-primary btn-xs" id="btn-add-dorm-member" type="button">+ 添加成员</button>
+              </div>
+            </div>
+
+            <div class="dorm-members-list" id="dorm-members-list"></div>
+          </article>
+
+          <article class="card aa-result-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">最少转账清算方案</h2>
+                <p class="card-desc">贪心最优匹配 · 整数分结算严格守恒（误差 &lt; ¥0.01）</p>
+              </div>
+              <span class="algo-badge" id="dorm-saved-badge">极简清算</span>
+            </div>
+
+            <div class="aa-hero-stats">
+              <div class="aa-stat">
+                <span class="aa-stat-k">公费总额</span>
+                <strong class="aa-stat-v num" id="dorm-res-total">¥0.00</strong>
+              </div>
+              <div class="aa-stat">
+                <span class="aa-stat-k">人均应付</span>
+                <strong class="aa-stat-v num" id="dorm-res-per">¥0.00</strong>
+              </div>
+              <div class="aa-stat highlight">
+                <span class="aa-stat-k">最少仅需转账</span>
+                <strong class="aa-stat-v num" id="dorm-res-count">0 笔</strong>
+              </div>
+            </div>
+
+            <div class="transfer-flow-list" id="dorm-transfer-list"></div>
+
+            <div class="aa-action-row">
+              <button class="btn btn-primary" id="btn-copy-dorm-aa" type="button">📋 一键复制群结算接龙</button>
+              <button class="btn btn-secondary" id="btn-record-dorm-aa" type="button">⚡ 将人均份额记入账本</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- 视图 4：心愿攒钱罐 (Wishlist Goals)                                  -->
+    <!-- ================================================================== -->
+    <section class="view" id="view-goals" aria-label="心愿攒钱罐">
+      <article class="card goals-banner">
+        <div class="goals-banner-left">
+          <span class="goals-eyebrow">CAMPUS WISHLIST GOALS</span>
+          <h2 class="goals-banner-title">把每一次克制，存进看得见的心愿里</h2>
+          <div class="goals-banner-metrics">
+            <span>累计已攒 <strong class="num" id="goals-total-saved">¥0</strong></span>
+            <span class="sep">·</span>
+            <span>心愿总目标 <strong class="num" id="goals-total-target">¥0</strong></span>
+            <span class="sep">·</span>
+            <span>已达成 <strong class="num" id="goals-achieved-count">0 / 0</strong></span>
+          </div>
+        </div>
+        <div class="goals-banner-right">
+          <div class="goals-overall-ring">
+            <span class="overall-pct num" id="goals-overall-pct">0%</span>
+            <span class="overall-sub">总体进度</span>
+          </div>
+          <button class="btn btn-primary" id="btn-add-goal" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>新建心愿罐</span>
+          </button>
+        </div>
+      </article>
+
+      <div class="goals-grid" id="goals-grid"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <span>轻记 · QingJi — 纯本地离线运行，所有数据安全保存于浏览器 localStorage</span>
+    <div class="footer-right">
+      <span class="hide-sm">快捷键：<kbd>/</kbd> 闪电记账 · <kbd>D</kbd> 切换明暗主题 · <kbd>Esc</kbd> 关闭弹窗</span>
+      <span class="footer-sep hide-sm">·</span>
+      <button class="footer-demo-btn" id="btn-restore-demo" type="button" title="一键灌入 26 条校园示例账单与心愿数据，便于快速体验或课堂演示">✨ 载入演示数据</button>
+    </div>
+  </footer>
+
+  <!-- 隐藏的 JSON 导入选择器 -->
+  <input type="file" id="json-import-input" accept=".json,application/json" class="hidden">
+
+  <!-- ==================================================================== -->
+  <!-- 弹窗 1：记一笔 / 编辑账单弹窗                                           -->
+  <!-- ==================================================================== -->
+  <div class="modal-overlay" id="modal-tx" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-tx-title">记一笔</h3>
+        <button class="icon-btn modal-close" data-close="modal-tx" type="button" aria-label="关闭">✕</button>
+      </div>
+      <form id="form-tx" class="modal-body">
+        <input type="hidden" id="tx-id">
+        <div class="type-switch-full" id="tx-type-switch">
+          <button type="button" class="ts-btn active expense" data-type="expense">支出</button>
+          <button type="button" class="ts-btn income" data-type="income">收入</button>
+        </div>
+
+        <div class="amount-hero-field">
+          <span class="currency-prefix">¥</span>
+          <input type="number" id="tx-amount" class="amount-hero-input num" step="0.01" min="0.01" placeholder="0.00" required>
+        </div>
+
+        <div class="field">
+          <label>选择分类</label>
+          <div class="cat-picker-grid" id="tx-cat-grid"></div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="tx-date">日期</label>
+            <input type="date" id="tx-date" class="input-control num" required>
+          </div>
+          <div class="field">
+            <label for="tx-note">备注说明</label>
+            <input type="text" id="tx-note" class="input-control" placeholder="如：二食堂黄焖鸡米饭" maxlength="60">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-ghost" type="button" data-close="modal-tx">取消</button>
+          <button class="btn btn-primary" type="submit" id="btn-tx-save">保存账单</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- 弹窗 2：修改月度预算                                                   -->
+  <!-- ==================================================================== -->
+  <div class="modal-overlay" id="modal-budget" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h3 class="modal-title">设置本月预算</h3>
+        <button class="icon-btn modal-close" data-close="modal-budget" type="button" aria-label="关闭">✕</button>
+      </div>
+      <form id="form-budget" class="modal-body">
+        <div class="amount-hero-field">
+          <span class="currency-prefix">¥</span>
+          <input type="number" id="budget-input" class="amount-hero-input num" step="50" min="100" max="99999" required>
+        </div>
+        <div class="preset-chips" id="budget-presets">
+          <button type="button" class="preset-chip num" data-val="1000">¥1,000</button>
+          <button type="button" class="preset-chip num" data-val="1500">¥1,500</button>
+          <button type="button" class="preset-chip num" data-val="2000">¥2,000</button>
+          <button type="button" class="preset-chip num" data-val="2500">¥2,500</button>
+          <button type="button" class="preset-chip num" data-val="3000">¥3,000</button>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" type="button" data-close="modal-budget">取消</button>
+          <button class="btn btn-primary" type="submit">保存预算</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- 弹窗 3：新建 / 编辑心愿罐                                               -->
+  <!-- ==================================================================== -->
+  <div class="modal-overlay" id="modal-goal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-goal-title">新建心愿罐</h3>
+        <button class="icon-btn modal-close" data-close="modal-goal" type="button" aria-label="关闭">✕</button>
+      </div>
+      <form id="form-goal" class="modal-body">
+        <input type="hidden" id="goal-id">
+        <div class="field">
+          <label>选择图标</label>
+          <div class="emoji-picker-row" id="goal-emoji-picker">
+            <button type="button" class="emoji-opt active" data-emoji="🎧">🎧</button>
+            <button type="button" class="emoji-opt" data-emoji="🚄">🚄</button>
+            <button type="button" class="emoji-opt" data-emoji="⌨️">⌨️</button>
+            <button type="button" class="emoji-opt" data-emoji="📱">📱</button>
+            <button type="button" class="emoji-opt" data-emoji="🎮">🎮</button>
+            <button type="button" class="emoji-opt" data-emoji="📷">📷</button>
+            <button type="button" class="emoji-opt" data-emoji="💻">💻</button>
+            <button type="button" class="emoji-opt" data-emoji="👟">👟</button>
+            <button type="button" class="emoji-opt" data-emoji="🎤">🎤</button>
+            <button type="button" class="emoji-opt" data-emoji="🏔️">🏔️</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>主题色</label>
+          <div class="color-picker-row" id="goal-color-picker">
+            <button type="button" class="color-swatch active" data-color="#0D9488" style="--sw:#0D9488"></button>
+            <button type="button" class="color-swatch" data-color="#2563EB" style="--sw:#2563EB"></button>
+            <button type="button" class="color-swatch" data-color="#D97706" style="--sw:#D97706"></button>
+            <button type="button" class="color-swatch" data-color="#7C3AED" style="--sw:#7C3AED"></button>
+            <button type="button" class="color-swatch" data-color="#E11D48" style="--sw:#E11D48"></button>
+            <button type="button" class="color-swatch" data-color="#059669" style="--sw:#059669"></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="goal-title">心愿名称</label>
+          <input type="text" id="goal-title" class="input-control" placeholder="如：降噪耳机基金" maxlength="30" required>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="goal-target">目标金额 (¥)</label>
+            <input type="number" id="goal-target" class="input-control num" min="1" step="1" placeholder="1299" required>
+          </div>
+          <div class="field">
+            <label for="goal-saved">已存金额 (¥)</label>
+            <input type="number" id="goal-saved" class="input-control num" min="0" step="0.01" value="0">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="goal-note">心愿寄语（可选）</label>
+          <input type="text" id="goal-note" class="input-control" placeholder="如：图书馆刷题必备，静音提效" maxlength="50">
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-ghost" type="button" data-close="modal-goal">取消</button>
+          <button class="btn btn-primary" type="submit">保存心愿</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- 弹窗 4：心愿存一笔                                                     -->
+  <!-- ==================================================================== -->
+  <div class="modal-overlay" id="modal-deposit" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h3 class="modal-title" id="deposit-modal-title">存入心愿罐</h3>
+        <button class="icon-btn modal-close" data-close="modal-deposit" type="button" aria-label="关闭">✕</button>
+      </div>
+      <form id="form-deposit" class="modal-body">
+        <input type="hidden" id="deposit-goal-id">
+        <div class="deposit-goal-summary" id="deposit-goal-summary"></div>
+        <div class="amount-hero-field">
+          <span class="currency-prefix">¥</span>
+          <input type="number" id="deposit-amount" class="amount-hero-input num" min="0.01" step="0.01" placeholder="50" required>
+        </div>
+        <div class="preset-chips" id="deposit-presets">
+          <button type="button" class="preset-chip num" data-val="20">+¥20</button>
+          <button type="button" class="preset-chip num" data-val="50">+¥50</button>
+          <button type="button" class="preset-chip num" data-val="100">+¥100</button>
+          <button type="button" class="preset-chip num" data-val="200">+¥200</button>
+          <button type="button" class="preset-chip accent num" id="btn-deposit-fill">补齐剩余</button>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="deposit-sync-ledger">
+          <span>同步记入本月消费账本（便于追踪资金流向）</span>
+        </label>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" type="button" data-close="modal-deposit">取消</button>
+          <button class="btn btn-primary" type="submit">确认存入</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- 弹窗 5：自定义二次确认弹窗                                              -->
+  <!-- ==================================================================== -->
+  <div class="modal-overlay" id="modal-confirm" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h3 class="modal-title" id="confirm-title">确认操作</h3>
+        <button class="icon-btn modal-close" data-close="modal-confirm" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-desc" id="confirm-desc"></p>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" type="button" data-close="modal-confirm">取消</button>
+          <button class="btn btn-danger" type="button" id="confirm-ok-btn">确认</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 优雅浮动 Toast 容器（支持撤销按钮） -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+</body>
+</html>

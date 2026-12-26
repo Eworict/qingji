@@ -1,0 +1,37 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.eworict.qingji'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.eworict.qingji"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(System.getenv("QINGJI_KEYSTORE_FILE") ?: "release.jks")
+            storePassword System.getenv("QINGJI_KEYSTORE_PASSWORD") ?: "qingji2026"
+            keyAlias System.getenv("QINGJI_KEY_ALIAS") ?: "qingji"
+            keyPassword System.getenv("QINGJI_KEY_PASSWORD") ?: "qingji2026"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
