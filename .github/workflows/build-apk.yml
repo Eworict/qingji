@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -45,6 +45,8 @@ jobs:
           if [ -n "$KEYSTORE_B64" ]; then
             echo "✅ Using permanent signing keystore from QINGJI_KEYSTORE_BASE64 secret"
             printf '%s' "$KEYSTORE_B64" | tr -d ' \n\r\t' | base64 -d > android/app/release.jks
+            keytool -list -keystore android/app/release.jks -storetype PKCS12 -storepass qingji2026 >/dev/null
+            echo "✅ Keystore verified OK"
           else
             echo "⚠️ QINGJI_KEYSTORE_BASE64 secret not set, generating temporary keystore"
             keytool -genkeypair -v \
