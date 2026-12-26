@@ -2,7 +2,9 @@
 <html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#F4F3EE">
+  <link rel="icon" type="image/png" href="favicon.png">
   <title>轻记 · QingJi — 大学生智能记账 &amp; 消费体检站</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="nlp.js"></script>
@@ -374,12 +376,12 @@
         </article>
       </div>
 
-      <!-- 底部趣味交互：「少喝一杯奶茶」复利省钱模拟器 -->
+      <!-- 底部趣味交互：省钱复利计算器 -->
       <article class="card simulator-card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">☕「少喝一杯奶茶」复利省钱模拟器</h2>
-            <p class="card-desc">把零碎的冲动消费汇聚成看得见的大学梦想基金</p>
+            <h2 class="card-title">🧮 省钱复利计算器</h2>
+            <p class="card-desc">设置定期存钱频率与单次金额，快速估算累计可攒梦想基金</p>
           </div>
           <div class="mini-segment" id="sim-horizon-seg">
             <button class="mini-seg-btn" data-weeks="18" type="button">1 学期 (18周)</button>
@@ -392,7 +394,7 @@
           <div class="sim-controls">
             <div class="slider-group">
               <div class="slider-label-row">
-                <label for="sim-freq">每周少喝奶茶 / 少点外卖次数</label>
+                <label for="sim-freq">每周存钱 / 省钱次数</label>
                 <strong class="slider-val num" id="sim-freq-val">3 次 / 周</strong>
               </div>
               <input type="range" id="sim-freq" class="custom-range" min="1" max="7" step="1" value="3">
@@ -401,22 +403,22 @@
 
             <div class="slider-group">
               <div class="slider-label-row">
-                <label for="sim-price">单杯奶茶 / 单次外卖均价</label>
-                <strong class="slider-val num" id="sim-price-val">¥18</strong>
+                <label for="sim-price">单次存入 / 省下金额</label>
+                <strong class="slider-val num" id="sim-price-val">¥20</strong>
               </div>
-              <input type="range" id="sim-price" class="custom-range" min="10" max="45" step="1" value="18">
-              <div class="slider-ticks num"><span>¥10</span><span>¥20</span><span>¥32</span><span>¥45</span></div>
+              <input type="range" id="sim-price" class="custom-range" min="5" max="100" step="1" value="20">
+              <div class="slider-ticks num"><span>¥5</span><span>¥25</span><span>¥50</span><span>¥100</span></div>
             </div>
 
             <div class="sim-footnote" id="sim-footnote">
-              累计少买 <strong class="num">156</strong> 次 · 日均仅需克制 <strong class="num">¥7.7</strong>
+              累计坚持 <strong class="num">156</strong> 次 · 日均仅需存 <strong class="num">¥8.57</strong>
             </div>
           </div>
 
           <div class="sim-result-panel">
             <div class="sim-saving-head">
-              <span class="sim-saving-label" id="sim-period-label">1 学年累计可无痛省下</span>
-              <div class="sim-saving-amount num" id="sim-total-saved">¥2,808</div>
+              <span class="sim-saving-label" id="sim-period-label">1 学年 (52周) 累计可攒下</span>
+              <div class="sim-saving-amount num" id="sim-total-saved">¥3,120</div>
             </div>
             <div class="sim-dreams-label">相当于轻松拿下：</div>
             <div class="sim-dreams-grid" id="sim-dreams-grid"></div>
@@ -483,8 +485,22 @@
 
             <div class="extras-section">
               <div class="extras-head">
-                <span class="extras-title">某人额外加点（可选，不参与全员均摊）</span>
-                <button class="btn btn-ghost btn-xs" id="btn-add-extra" type="button">+ 添加额外加点</button>
+                <span class="extras-title">其他共同费用（全员均摊，如路费、酒水等）</span>
+                <button class="btn btn-ghost btn-xs" id="btn-add-shared-fee" type="button">+ 添加费用</button>
+              </div>
+              <div class="fee-preset-row" id="aa-fee-presets">
+                <button type="button" class="fee-preset-chip" data-fee="打车路费">+ 路费</button>
+                <button type="button" class="fee-preset-chip" data-fee="饮料酒水">+ 酒水</button>
+                <button type="button" class="fee-preset-chip" data-fee="茶位/餐具">+ 茶位费</button>
+                <button type="button" class="fee-preset-chip" data-fee="停车/门票">+ 停车/门票</button>
+              </div>
+              <div class="extras-list" id="aa-shared-fees-list"></div>
+            </div>
+
+            <div class="extras-section">
+              <div class="extras-head">
+                <span class="extras-title">某人额外加点（仅本人承担，不参与均摊）</span>
+                <button class="btn btn-ghost btn-xs" id="btn-add-extra" type="button">+ 添加加点</button>
               </div>
               <div class="extras-list" id="aa-extras-list"></div>
             </div>
@@ -498,9 +514,9 @@
               </div>
             </div>
 
-            <div class="aa-hero-stats">
+            <div class="aa-hero-stats aa-hero-stats-4">
               <div class="aa-stat">
-                <span class="aa-stat-k">折后实付</span>
+                <span class="aa-stat-k">最终总实付</span>
                 <strong class="aa-stat-v num" id="aa-res-net">¥288.00</strong>
               </div>
               <div class="aa-stat highlight">
@@ -508,7 +524,11 @@
                 <strong class="aa-stat-v num" id="aa-res-per">¥72.00</strong>
               </div>
               <div class="aa-stat">
-                <span class="aa-stat-k">额外加点合计</span>
+                <span class="aa-stat-k">其他共同费用</span>
+                <strong class="aa-stat-v num" id="aa-res-shared">¥0.00</strong>
+              </div>
+              <div class="aa-stat">
+                <span class="aa-stat-k">个人额外加点</span>
                 <strong class="aa-stat-v num" id="aa-res-extra">¥0.00</strong>
               </div>
             </div>
@@ -614,10 +634,8 @@
   </main>
 
   <footer class="app-footer">
-    <span>轻记 · QingJi — 纯本地离线运行，所有数据安全保存于浏览器 localStorage</span>
+    <span class="hide-sm">快捷键：<kbd>/</kbd> 闪电记账 · <kbd>D</kbd> 切换明暗主题 · <kbd>Esc</kbd> 关闭弹窗</span>
     <div class="footer-right">
-      <span class="hide-sm">快捷键：<kbd>/</kbd> 闪电记账 · <kbd>D</kbd> 切换明暗主题 · <kbd>Esc</kbd> 关闭弹窗</span>
-      <span class="footer-sep hide-sm">·</span>
       <button class="footer-demo-btn" id="btn-restore-demo" type="button" title="一键灌入 26 条校园示例账单与心愿数据，便于快速体验或课堂演示">✨ 载入演示数据</button>
     </div>
   </footer>

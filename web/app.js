@@ -29,6 +29,11 @@
   }
 
   async function copyToClipboard(text) {
+    if (window.QingJiAndroid && typeof window.QingJiAndroid.copyText === 'function') {
+      try {
+        if (window.QingJiAndroid.copyText(String(text || ''))) return true;
+      } catch (_) {}
+    }
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(text);
@@ -262,6 +267,7 @@
     quickOverrideCat: null,
     simWeeks: 52,
     aaMode: 'quick',
+    aaSharedFees: [],
     aaExtras: [],
     confirmCallback: null
   };
@@ -341,6 +347,11 @@
     document.documentElement.setAttribute('data-theme', state.theme);
     $('#icon-theme-moon').classList.toggle('hidden', state.theme === 'dark');
     $('#icon-theme-sun').classList.toggle('hidden', state.theme !== 'dark');
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', state.theme === 'dark' ? '#0B0E14' : '#F4F3EE');
+    if (window.QingJiAndroid && typeof window.QingJiAndroid.setTheme === 'function') {
+      try { window.QingJiAndroid.setTheme(state.theme === 'dark'); } catch (_) {}
+    }
     saveState();
 
     if (redrawCharts) {
@@ -414,6 +425,25 @@
       m.setAttribute('aria-hidden', 'true');
     });
   }
+
+  // 供安卓原生返回键调用：优先关弹窗/菜单 -> 回首页 -> 允许双击退出
+  window.__qingjiHandleBack = function () {
+    const openModalEl = document.querySelector('.modal-overlay.open');
+    if (openModalEl) {
+      closeAllModals();
+      return 'handled';
+    }
+    const dd = document.getElementById('export-dropdown');
+    if (dd && dd.classList.contains('open')) {
+      dd.classList.remove('open');
+      return 'handled';
+    }
+    if (ui.activeTab !== 'overview') {
+      switchTab('overview');
+      return 'handled';
+    }
+    return 'exit';
+  };
 
   function openConfirm(title, desc, onConfirm, okLabel) {
     $('#confirm-title').textContent = title;
@@ -1023,20 +1053,20 @@
 
   function renderSimulator() {
     const freq = Number($('#sim-freq').value || 3);
-    const price = Number($('#sim-price').value || 18);
+    const price = Number($('#sim-price').value || 20);
     const weeks = ui.simWeeks;
     const periodNames = { 18: '1 学期 (18周)', 52: '1 学年 (52周)', 208: '大学 4 年 (208周)' };
 
-    const totalCups = freq * weeks;
-    const totalSaved = NLP.roundMoney(totalCups * price);
+    const totalTimes = freq * weeks;
+    const totalSaved = NLP.roundMoney(totalTimes * price);
     const dailySave = NLP.roundMoney((freq * price) / 7);
     const dreams = NLP.getDreamMilestones(totalSaved);
 
     $('#sim-freq-val').textContent = `${freq} 次 / 周`;
     $('#sim-price-val').textContent = `¥${price}`;
-    $('#sim-period-label').textContent = `${periodNames[weeks] || weeks + '周'}累计可无痛省下`;
+    $('#sim-period-label').textContent = `${periodNames[weeks] || weeks + '周'}累计可攒下`;
     $('#sim-total-saved').textContent = `¥${NLP.formatMoney(totalSaved)}`;
-    $('#sim-footnote').innerHTML = `累计少买 <strong class="num">${totalCups}</strong> 次 · 平均每天仅需克制 <strong class="num">¥${NLP.formatMoney(dailySave)}</strong>`;
+    $('#sim-footnote').innerHTML = `累计坚持 <strong class="num">${totalTimes}</strong> 次 · 日均仅需存 <strong class="num">¥${NLP.formatMoney(dailySave)}</strong>`;
 
     $('#sim-dreams-grid').innerHTML = dreams.picks
       .map(
@@ -1058,10 +1088,47 @@
   /* ==========================================================================
    * 视图 3：宿舍 / 聚餐 AA 速算
    * ========================================================================== */
+  function renderQuickAASharedFees() {
+    const listEl = $('#aa-shared-fees-list');
+    if (!listEl) return;
+    if (ui.aaSharedFees.length === 0) {
+      listEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:4px 2px;">暂无其他共同费用，可点上方快捷标签或「+ 添加费用」加入路费、酒水等</div>`;
+      return;
+    }
+    listEl.innerHTML = ui.aaSharedFees
+      .map(
+        (fee, idx) => `
+          <div class="extra-row" data-idx="${idx}">
+            <input type="text" class="input-control fee-name" value="${escapeHtml(fee.name)}" placeholder="费用名，如：打车路费">
+            <input type="number" class="input-control fee-amt num" min="0" step="0.01" value="${fee.amount === '' ? '' : fee.amount}" placeholder="金额 ¥">
+            <button type="button" class="tx-act-btn del fee-del" title="移除">✕</button>
+          </div>
+        `
+      )
+      .join('');
+
+    listEl.querySelectorAll('.extra-row').forEach((row) => {
+      const idx = Number(row.dataset.idx);
+      row.querySelector('.fee-name').addEventListener('input', (e) => {
+        ui.aaSharedFees[idx].name = e.target.value;
+        renderQuickAA();
+      });
+      row.querySelector('.fee-amt').addEventListener('input', (e) => {
+        ui.aaSharedFees[idx].amount = e.target.value === '' ? '' : Math.max(0, Number(e.target.value || 0));
+        renderQuickAA();
+      });
+      row.querySelector('.fee-del').addEventListener('click', () => {
+        ui.aaSharedFees.splice(idx, 1);
+        renderQuickAASharedFees();
+        renderQuickAA();
+      });
+    });
+  }
+
   function renderQuickAAExtras() {
     const listEl = $('#aa-extras-list');
     if (ui.aaExtras.length === 0) {
-      listEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:4px 2px;">暂无额外加点项（所有人均摊实付总额）</div>`;
+      listEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:4px 2px;">暂无个人额外加点（所有人均摊最终总实付）</div>`;
       return;
     }
     listEl.innerHTML = ui.aaExtras
@@ -1105,26 +1172,41 @@
       total,
       discount,
       people,
+      sharedFees: ui.aaSharedFees,
       extras: ui.aaExtras
     });
 
     $('#aa-res-net').textContent = `¥${NLP.formatMoneyFixed(res.netTotal)}`;
     $('#aa-res-per').textContent = `¥${NLP.formatMoneyFixed(res.basePerPerson)}`;
+    const sharedEl = $('#aa-res-shared');
+    if (sharedEl) sharedEl.textContent = `¥${NLP.formatMoneyFixed(res.sharedFeeSum)}`;
     $('#aa-res-extra').textContent = `¥${NLP.formatMoneyFixed(res.extraSum)}`;
     $('#aa-quick-copy-text').textContent = res.text;
 
+    const validShared = ui.aaSharedFees.filter((f) => Number(f.amount) > 0);
     const validExtras = ui.aaExtras.filter((e) => Number(e.amount) > 0);
-    $('#aa-extra-breakdown').innerHTML = validExtras
-      .map((e) => {
-        const sum = NLP.roundMoney(res.basePerPerson + Number(e.amount));
-        return `
-          <div class="extra-summary-item">
-            <span><strong>${escapeHtml(e.name || '加点同学')}</strong>（基础 ¥${NLP.formatMoneyFixed(res.basePerPerson)} + 额外 ¥${NLP.formatMoneyFixed(e.amount)}）</span>
-            <strong class="num">应付 ¥${NLP.formatMoneyFixed(sum)}</strong>
+    const breakdownHtml = [];
+    if (validShared.length > 0) {
+      validShared.forEach((f) => {
+        const perFee = NLP.roundMoney(Number(f.amount) / people);
+        breakdownHtml.push(`
+          <div class="extra-summary-item shared-fee-summary">
+            <span><strong>${escapeHtml((f.name || '其他共同费用').trim())}</strong>（全员 ${people} 人均摊，人均 ¥${NLP.formatMoneyFixed(perFee)}）</span>
+            <strong class="num">+¥${NLP.formatMoneyFixed(f.amount)}</strong>
           </div>
-        `;
-      })
-      .join('');
+        `);
+      });
+    }
+    validExtras.forEach((e) => {
+      const sum = NLP.roundMoney(res.basePerPerson + Number(e.amount));
+      breakdownHtml.push(`
+        <div class="extra-summary-item">
+          <span><strong>${escapeHtml(e.name || '加点同学')}</strong>（基础 ¥${NLP.formatMoneyFixed(res.basePerPerson)} + 额外 ¥${NLP.formatMoneyFixed(e.amount)}）</span>
+          <strong class="num">应付 ¥${NLP.formatMoneyFixed(sum)}</strong>
+        </div>
+      `);
+    });
+    $('#aa-extra-breakdown').innerHTML = breakdownHtml.join('');
 
     return res;
   }
@@ -1271,7 +1353,7 @@
           <div class="empty-state">
             <div class="empty-state-ico">🎯</div>
             <div class="empty-state-title">还没有心愿罐</div>
-            <div>点击右上角「新建心愿罐」，或去消费体检站的奶茶模拟器一键导入梦想目标！</div>
+            <div>点击右上角「新建心愿罐」，或去消费体检站的省钱计算器一键导入梦想目标！</div>
           </div>
         </article>
       `;
@@ -1472,6 +1554,12 @@
   }
 
   function downloadFile(filename, content, mimeType) {
+    if (window.QingJiAndroid && typeof window.QingJiAndroid.saveFile === 'function') {
+      try {
+        const cleanMime = String(mimeType || 'application/octet-stream').split(';')[0].trim();
+        if (window.QingJiAndroid.saveFile(filename, cleanMime, content)) return;
+      } catch (_) {}
+    }
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1840,7 +1928,7 @@
         color: '#0D9488',
         target: Math.min(savedTarget, Math.max(dream.price, 200)),
         saved: 0,
-        note: `每周少喝 ${freq} 杯 ¥${price} 奶茶，轻松拿下！`,
+        note: `每周坚持存 ${freq} 次 × ¥${price}，稳步拿下！`,
         celebrated: false
       };
       state.goals.unshift(newGoal);
@@ -1879,6 +1967,24 @@
       el.value = Math.min(50, Number(el.value || 1) + 1);
       SoundFX.tick();
       renderQuickAA();
+    });
+    $('#btn-add-shared-fee').addEventListener('click', () => {
+      ui.aaSharedFees.push({ name: '', amount: '' });
+      SoundFX.tick();
+      renderQuickAASharedFees();
+      renderQuickAA();
+      const rows = $$('#aa-shared-fees-list .extra-row');
+      if (rows.length > 0) rows[rows.length - 1].querySelector('.fee-name').focus();
+    });
+    $$('#aa-fee-presets .fee-preset-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        ui.aaSharedFees.push({ name: chip.dataset.fee || '其他费用', amount: '' });
+        SoundFX.tick();
+        renderQuickAASharedFees();
+        renderQuickAA();
+        const rows = $$('#aa-shared-fees-list .extra-row');
+        if (rows.length > 0) rows[rows.length - 1].querySelector('.fee-amt').focus();
+      });
     });
     $('#btn-add-extra').addEventListener('click', () => {
       ui.aaExtras.push({ name: `同学${ui.aaExtras.length + 1}`, amount: 25 });
@@ -2212,6 +2318,7 @@
       }
     });
 
+    renderQuickAASharedFees();
     renderQuickAAExtras();
     bindEvents();
     renderAll(true);

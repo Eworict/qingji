@@ -1102,20 +1102,31 @@
     const total = roundMoney(opts.total || 0);
     const discount = roundMoney(opts.discount || 0);
     const people = Math.max(1, Math.floor(Number(opts.people || 1)));
+    const sharedFees = (opts.sharedFees || []).filter((f) => Number(f.amount) > 0);
+    const sharedFeeSum = roundMoney(sharedFees.reduce((s, f) => s + Number(f.amount), 0));
     const extras = (opts.extras || []).filter((e) => Number(e.amount) > 0);
     const extraSum = roundMoney(extras.reduce((s, e) => s + Number(e.amount), 0));
-    const netTotal = Math.max(0, roundMoney(total - discount));
+    const netTotal = Math.max(0, roundMoney(total + sharedFeeSum - discount));
     const sharedPool = Math.max(0, roundMoney(netTotal - extraSum));
     const basePerPerson = roundMoney(sharedPool / people);
 
     const lines = [
       `【${title} · AA 结算单】`,
-      `账单原价：¥${formatMoneyFixed(total)}${discount > 0 ? `（已减优惠 ¥${formatMoneyFixed(discount)}）` : ''}`,
-      `实付总计：¥${formatMoneyFixed(netTotal)}（共 ${people} 人）`,
-      `基础人均：¥${formatMoneyFixed(basePerPerson)} / 人`
+      `主账单原价：¥${formatMoneyFixed(total)}`
     ];
+    if (sharedFees.length > 0) {
+      const feeDetail = sharedFees
+        .map((f) => `${(f.name || '其他费用').trim()} ¥${formatMoneyFixed(f.amount)}`)
+        .join('、');
+      lines.push(`其他共同费用：+¥${formatMoneyFixed(sharedFeeSum)}（${feeDetail}）`);
+    }
+    if (discount > 0) {
+      lines.push(`优惠立减：-¥${formatMoneyFixed(discount)}`);
+    }
+    lines.push(`最终总实付：¥${formatMoneyFixed(netTotal)}（共 ${people} 人）`);
+    lines.push(`基础人均应付：¥${formatMoneyFixed(basePerPerson)} / 人`);
     if (extras.length > 0) {
-      lines.push('--- 额外加点明细 ---');
+      lines.push('--- 个人额外加点明细 ---');
       extras.forEach((e) => {
         const personTotal = roundMoney(basePerPerson + Number(e.amount));
         lines.push(`• ${e.name || '加点同学'}：额外 ¥${formatMoneyFixed(e.amount)} → 合计应付 ¥${formatMoneyFixed(personTotal)}`);
@@ -1125,6 +1136,7 @@
     return {
       text: lines.join('\n'),
       netTotal,
+      sharedFeeSum,
       sharedPool,
       extraSum,
       basePerPerson
